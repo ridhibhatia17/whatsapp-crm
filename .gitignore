@@ -1,0 +1,14 @@
+node_modules/
+.env
+.DS_Store
+dist/
+.env.*
+!.env.example
+*.csv
+*.zip
+*.tar.gz
+*.log
+*.pem
+*.key
+bhatia-privacy/
+.railway/

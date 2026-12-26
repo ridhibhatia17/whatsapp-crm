@@ -1,0 +1,1 @@
+import {Router} from 'express'; import {list,create,update,remove,importRows,stats} from '../controllers/customerController.js'; const r=Router();r.get('/',list);r.get('/stats',stats);r.post('/',create);r.put('/:id',update);r.delete('/:id',remove);r.post('/import',importRows);export default r;

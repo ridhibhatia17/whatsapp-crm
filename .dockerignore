@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!backend/
+!backend/package*.json
+!backend/src/
+!backend/src/**
+!frontend/
+!frontend/package*.json
+!frontend/index.html
+!frontend/public/
+!frontend/public/**
+!frontend/src/
+!frontend/src/**
+**/.env*
+**/node_modules

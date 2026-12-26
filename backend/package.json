@@ -1,0 +1,28 @@
+{
+  "name": "whatsapp-crm-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "setup": "node --env-file=.env -e \"process.env.PAUSE_REMINDERS='true';import('./src/server.js')\"",
+    "test": "node --test reminder.test.js webhook.test.js",
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "setup:test": "node --env-file=.env -e \"process.env.PAUSE_REMINDERS='true';process.env.WHATSAPP_PHONE_NUMBER_ID='1374358359094249';import('./src/server.js')\""
+  },
+  "dependencies": {
+    "axios": "^1.12.2",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "csv-parser": "^3.2.0",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.18.0",
+    "multer": "^2.0.2",
+    "node-cron": "^4.6.0"
+  },
+  "devDependencies": {
+    "nodemon": "^1.14.10"
+  }
+}

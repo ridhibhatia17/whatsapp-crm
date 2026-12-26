@@ -1,0 +1,1 @@
+import {Router} from 'express'; import {templates,createTemplate,list,create,run,stats} from '../controllers/campaignController.js'; const r=Router();r.get('/templates',templates);r.post('/templates',createTemplate);r.get('/',list);r.post('/',create);r.post('/:id/run',run);r.get('/:id/stats',stats);export default r;
