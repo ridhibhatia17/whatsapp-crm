@@ -7,6 +7,7 @@ import cron from 'node-cron';
 import { fileURLToPath } from 'node:url';
 
 import { connectDB } from './config/db.js';
+import { verifyOwnerDelivery } from './services/email.js';
 
 import authRoutes from './routes/authRoutes.js';
 import customerRoutes from './routes/customerRoutes.js';
@@ -103,6 +104,7 @@ async function startServer() {
     }
     // Connect to MongoDB before starting the scheduler or API.
     await connectDB();
+    if (process.env.NODE_ENV === 'production') await verifyOwnerDelivery();
 
     // Include dates entered after 9 am and same-day restarts.
     if (!paused && process.env.WHATSAPP_MODE === 'cloud') {
@@ -120,7 +122,7 @@ async function startServer() {
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);
-    process.exitCode = 1;
+    process.exit(1);
   }
 }
 

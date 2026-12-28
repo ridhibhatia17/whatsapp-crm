@@ -166,7 +166,7 @@ export async function verify(req, res) {
       filter,
       {
         $unset: { [path]: 1 },
-        $set: { sessionDigest: digest("session", session) },
+        $set: { sessionDigest: digest("session", session), version: u.version ?? 0 },
       },
       { new: true },
     );

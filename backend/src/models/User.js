@@ -11,6 +11,7 @@ const schema = new mongoose.Schema(
     role: { type: String, default: "admin" },
     version: { type: Number, default: 0 },
     sessionDigest: String,
+    emailSetupAt: Date,
     otp: { login: challenge, change: challenge, forgot: challenge },
   },
   { timestamps: true },
