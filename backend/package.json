@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "setup": "node --env-file=.env -e \"process.env.PAUSE_REMINDERS='true';import('./src/server.js')\"",
-    "test": "node --test reminder.test.js webhook.test.js customer.test.js",
+    "test": "node --test reminder.test.js webhook.test.js customer.test.js auth.test.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed.js",

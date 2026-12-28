@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 import axios from "axios";
 import Customer from "./src/models/Customer.js";
 import Message from "./src/models/Message.js";
+import User from "./src/models/User.js";
 
 test("authenticated replies and live events with simulated Meta", async (t) => {
   Object.assign(process.env, {
@@ -25,10 +26,11 @@ test("authenticated replies and live events with simulated Meta", async (t) => {
   });
   await new Promise((r) => server.once("listening", r));
   const url = "http://127.0.0.1:" + server.address().port;
+  t.mock.method(User, "exists", async()=>true);
   const headers = {
     "Content-Type": "application/json",
     Authorization:
-      "Bearer " + jwt.sign({ id: "test" }, "test", { expiresIn: 60 }),
+      "Bearer " + jwt.sign({ id: "a".repeat(24), version:0,session:'test' }, "test", { expiresIn: 60 }),
   };
   const body = JSON.stringify({
     to: "919999999999",

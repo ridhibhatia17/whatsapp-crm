@@ -1,3 +1,4 @@
+import Login from './Login';
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import Papa from "papaparse";
@@ -31,52 +32,6 @@ function Brand() {
       <div>
         Bhatia Sales<small>Kalka</small>
       </div>
-    </div>
-  );
-}
-function Login({ enter }) {
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const { data } = await api.post(
-        "/auth/login",
-        Object.fromEntries(new FormData(e.currentTarget)),
-      );
-      localStorage.setItem("token", data.token);
-      enter();
-    } catch (err) {
-      setError(
-        err.response?.status === 401
-          ? "Check your email and password."
-          : "Unable to connect. Please try again.",
-      );
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="login">
-      <form className="panel" onSubmit={submit}>
-        <Brand />
-        <h1>Sign in</h1>
-        <label>
-          Email address
-          <input type="email" name="email" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error && <span role="alert">{error}</span>}
-        <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-      </form>
     </div>
   );
 }
@@ -119,7 +74,7 @@ function App() {
     );
     return () => api.interceptors.response.eject(id);
   }, []);
-  if (!logged) return <Login enter={() => setLogged(true)} />;
+  if (!logged) return <Login enter={() => setLogged(true)}><Brand/></Login>;
   function open(p, number = "") {
     select(number);
     go(p);
