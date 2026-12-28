@@ -21,6 +21,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 const paused = process.env.PAUSE_REMINDERS !== 'false';
 const TIMEZONE = 'Asia/Kolkata';
+let lastReminderCheck = null;
 
 app.use(
   cors({
@@ -37,7 +38,8 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     mode: process.env.WHATSAPP_MODE || 'simulation',
-    scheduler: paused ? 'paused' : 'Daily from 9 am IST'
+    scheduler: paused ? 'paused' : 'Daily from 9 am IST',
+    reminderCheck: lastReminderCheck
   });
 });
 
@@ -67,12 +69,16 @@ async function processDailyReminders() {
   }
 
   reminderJobRunning = true;
+  const startedAt = new Date().toISOString();
+  lastReminderCheck = { startedAt, state: 'running' };
 
   try {
     const result = await runReminders();
+    lastReminderCheck = { startedAt, state: result.failed ? 'failed' : 'completed' };
 
     console.log('Daily service reminders completed:', result);
   } catch (error) {
+    lastReminderCheck = { startedAt, state: 'failed' };
     console.error('Daily reminder job failed:', error.message);
   } finally {
     reminderJobRunning = false;

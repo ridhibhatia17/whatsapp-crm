@@ -1,0 +1,56 @@
+name: Check service reminders
+on:
+  schedule:
+    # 03:30–12:30 UTC = 09:00–18:00 India time, including weekends.
+    - cron: '30 3-12 * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: service-reminders
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wake Render and verify the scheduled check
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          ist = timezone(timedelta(hours=5, minutes=30))
+          url = 'https://bhatia-sales-crm.onrender.com/api/health'
+          deadline = time.monotonic() + 240
+          while time.monotonic() < deadline:
+              try:
+                  with urllib.request.urlopen(url, timeout=75) as response:
+                      health = json.load(response)
+              except (OSError, ValueError) as error:
+                  print('Waiting for Render:', type(error).__name__, flush=True)
+                  time.sleep(12)
+                  continue
+              if not health.get('ok') or health.get('mode') != 'cloud' or health.get('scheduler') == 'paused':
+                  raise SystemExit('CRM unavailable, paused or not in cloud mode.')
+              if 'reminderCheck' not in health:
+                  raise SystemExit('The deployed CRM does not yet report reminder checks.')
+              now = datetime.now(ist)
+              if not 9 <= now.hour <= 18:
+                  print('CRM online. Outside reminder hours, health check only.')
+                  break
+              check = health.get('reminderCheck') or {}
+              if check.get('startedAt'):
+                  started = datetime.fromisoformat(check['startedAt'].replace('Z', '+00:00'))
+                  if started >= now.replace(minute=0, second=0, microsecond=0):
+                      if check['state'] == 'failed':
+                          raise SystemExit('Reminder check reported a failure. Inspect Render logs.')
+                      if check['state'] == 'completed':
+                          print('Current hourly check completed. See CRM for message receipts.')
+                          break
+              time.sleep(10)
+          else:
+              raise SystemExit('Could not confirm this hour’s reminder check.')
+          PY
