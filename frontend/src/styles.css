@@ -608,3 +608,68 @@ article small {
 .inbox {
   min-height: 440px;
 }
+.customer-name {
+  text-align: left;
+  max-width: 220px;
+}
+.customer-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.link.remove {
+  color: #ad2937;
+}
+.danger {
+  background: #ad2937;
+}
+dialog.wide {
+  width: min(700px, 95vw);
+}
+.customer-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.permissions {
+  display: flex;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.permissions legend {
+  font-weight: 600;
+}
+.profile {
+  margin: 0;
+}
+.profile div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.profile dt {
+  color: var(--muted);
+}
+.profile dd {
+  margin: 0;
+  text-align: right;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 60%;
+}
+@media (max-width: 600px) {
+  .customer-fields {
+    grid-template-columns: 1fr;
+  }
+  .customer-actions {
+    gap: 24px;
+  }
+  .customer-actions button {
+    min-height: 44px;
+  }
+}

@@ -509,14 +509,17 @@ function Messages({ phone, select }) {
                   <small>
                     {time(m.createdAt)} · {title(m.status)}
                   </small>
-                {m.status === "FAILED" && m.metadata?.errors?.[0] && (
-                  <small role="alert">
-                    Meta {m.metadata.errors[0].code} ·{" "}
-                    {m.metadata.errors[0].error_data?.details?.includes("currency is not configured")
-                      ? "Set the WhatsApp billing currency in Meta Business Settings before retrying."
-                      : m.metadata.errors[0].title || "Check WhatsApp Manager for details."}
-                  </small>
-                )}
+                  {m.status === "FAILED" && m.metadata?.errors?.[0] && (
+                    <small role="alert">
+                      Meta {m.metadata.errors[0].code} ·{" "}
+                      {m.metadata.errors[0].error_data?.details?.includes(
+                        "currency is not configured",
+                      )
+                        ? "Set the WhatsApp billing currency in Meta Business Settings before retrying."
+                        : m.metadata.errors[0].title ||
+                          "Check WhatsApp Manager for details."}
+                    </small>
+                  )}
                 </article>
               ))}
           </div>
@@ -529,7 +532,16 @@ function Messages({ phone, select }) {
   );
 }
 
-function Dialog({ heading, close, save, children, action = "Save" }) {
+function Dialog({
+  heading,
+  close,
+  save,
+  children,
+  action = "Save",
+  wide = false,
+  destructive = false,
+  preview = false,
+}) {
   const ref = useRef(null);
   const [busy, wait] = useState(false),
     [error, set] = useState("");
@@ -541,7 +553,7 @@ function Dialog({ heading, close, save, children, action = "Save" }) {
     wait(true);
     try {
       await save(Object.fromEntries(new FormData(e.currentTarget)));
-      close();
+      if (!preview) close();
     } catch (err) {
       set(
         err.response?.data?.message ||
@@ -553,6 +565,7 @@ function Dialog({ heading, close, save, children, action = "Save" }) {
   }
   return (
     <dialog
+      className={wide ? "wide" : ""}
       ref={ref}
       aria-label={heading}
       onCancel={(e) => {
@@ -571,9 +584,11 @@ function Dialog({ heading, close, save, children, action = "Save" }) {
             disabled={busy}
             onClick={close}
           >
-            Cancel
+            {preview ? "Close" : "Cancel"}
           </button>
-          <button disabled={busy}>{busy ? "Working…" : action}</button>
+          <button className={destructive ? "danger" : ""} disabled={busy}>
+            {busy ? "Working…" : action}
+          </button>
         </div>
       </form>
     </dialog>
@@ -617,15 +632,166 @@ function Table({ cols, children }) {
     </div>
   );
 }
-function ReminderLanguage({value="en"}) {
-  const [templates,state]=useData("/campaigns/templates?review=true");
-  const hi=templates?.find(t=>t.name==="service_reminder_hinglish");
-  return <label>Reminder language
-    <select name="reminderLanguage" defaultValue={value}>
-      <option value="en">English</option>
-      <option value="hi" disabled={!hi?.active}>Hinglish {hi?.active?"":hi?.reviewStatus?"· "+title(hi.reviewStatus):"· unavailable"}</option>
-    </select>{state}
-  </label>
+function ReminderLanguage({ value = "en" }) {
+  const [templates, state] = useData("/campaigns/templates?review=true");
+  const hi = templates?.find((t) => t.name === "service_reminder_hinglish");
+  return (
+    <label>
+      Reminder language
+      <select name="reminderLanguage" defaultValue={value}>
+        <option value="en">English</option>
+        <option value="hi" disabled={!hi?.active && value !== "hi"}>
+          Hinglish{" "}
+          {hi?.active
+            ? ""
+            : hi?.reviewStatus
+              ? "· " + title(hi.reviewStatus)
+              : "· unavailable"}
+        </option>
+      </select>
+      {state}
+    </label>
+  );
+}
+function CustomerForm({ customer = {} }) {
+  const [phone, setPhone] = useState(customer.phone || "");
+  const [service, setService] = useState(
+    customer.lastServiceDate?.slice(0, 10) || "",
+  );
+  const [due, setDue] = useState(customer.nextServiceDate?.slice(0, 10) || "");
+  const digits = phone.replace(/\D/g, "");
+  const changed =
+    customer.phone &&
+    customer.phone !== (digits.length === 10 ? "91" + digits : digits);
+  return (
+    <>
+      <div className="customer-fields">
+        <Field text="Customer name" name="name" value={customer.name} />
+        <Field text="WhatsApp number">
+          <input
+            type="tel"
+            name="phone"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </Field>
+        <Field
+          text="Vehicle model"
+          name="vehicleModel"
+          value={customer.vehicleModel}
+          optional={!!customer._id}
+        />
+        <Field
+          text="Registration (optional)"
+          name="registrationNumber"
+          value={customer.registrationNumber}
+          optional
+        />
+        <Field
+          text="Purchase date"
+          name="purchaseDate"
+          type="date"
+          value={customer.purchaseDate?.slice(0, 10)}
+          optional={!!customer._id}
+        />
+        <Field text="Last completed service">
+          <input
+            type="date"
+            name="lastServiceDate"
+            value={service}
+            onChange={(e) => {
+              setService(e.target.value);
+              setDue("");
+            }}
+          />
+        </Field>
+        <Field text="Service reminder date">
+          <input
+            type="date"
+            name="nextServiceDate"
+            value={due}
+            onChange={(e) => setDue(e.target.value)}
+          />
+        </Field>
+        <ReminderLanguage value={customer.reminderLanguage} />
+      </div>
+      <small>
+        Changing the last service clears the reminder date. Leave it blank for
+        automatic scheduling or choose a specific date.
+      </small>
+      <label>
+        Notes
+        <textarea
+          name="notes"
+          rows="2"
+          defaultValue={customer.notes}
+          maxLength={4000}
+        />
+      </label>
+      {customer.optedOut ? (
+        <p>This customer opted out of WhatsApp messages.</p>
+      ) : changed ? (
+        <p>
+          Changing the number clears both permissions. Confirm consent with the
+          new number before enabling messages again.
+        </p>
+      ) : (
+        <fieldset className="permissions">
+          <legend>WhatsApp permissions</legend>
+          <label>
+            <input
+              type="checkbox"
+              name="serviceOptIn"
+              defaultChecked={customer.serviceOptIn}
+            />{" "}
+            Service reminders
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              name="marketingOptIn"
+              defaultChecked={customer.marketingOptIn}
+            />{" "}
+            Marketing offers
+          </label>
+          <small>Only select permissions this customer has given.</small>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+function CustomerProfile({ customer: c }) {
+  const consent = (flag) =>
+    c.optedOut ? "Opted out" : flag ? "Allowed" : "Off";
+  return (
+    <dl className="profile">
+      {[
+        ["WhatsApp number", c.phone],
+        ["Vehicle", c.vehicleModel],
+        ["Registration", c.registrationNumber],
+        ["Purchase date", date(c.purchaseDate)],
+        ["Last service", date(c.lastServiceDate)],
+        [
+          "Reminder date",
+          c.nextServiceDate ? date(c.nextServiceDate) : "Automatic schedule",
+        ],
+        [
+          "Reminder language",
+          c.reminderLanguage === "hi" ? "Hinglish" : "English",
+        ],
+        ["Service reminders", consent(c.serviceOptIn)],
+        ["Marketing offers", consent(c.marketingOptIn)],
+        ["Notes", c.notes],
+      ].map(([key, value]) => (
+        <div key={key}>
+          <dt>{key}</dt>
+          <dd>{value || "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 function Customers() {
   const [q, set] = useState(""),
@@ -637,11 +803,28 @@ function Customers() {
     return () => clearTimeout(id);
   }, [q]);
   const [rows, state, reload] = useData(
-    "/customers?search=" +
-      encodeURIComponent(term.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")),
+    "/customers?search=" + encodeURIComponent(term),
   );
+  const mode = modal?.mode;
+  async function inspect(c, mode) {
+    tell("");
+    try {
+      const { data } = await api.get("/customers/" + c._id);
+      show({ ...data, mode });
+    } catch {
+      tell("Could not open this customer. Please refresh and try again.");
+      reload();
+    }
+  }
   async function save(f) {
-    if (modal === "Import CSV") {
+    if (mode === "view") {
+      show({ ...modal, mode: "edit" });
+      return;
+    }
+    if (mode === "delete") {
+      await api.delete("/customers/" + modal._id);
+      tell(modal.name + " deleted.");
+    } else if (modal === "Import CSV") {
       const result = Papa.parse(await f.file.text(), {
         header: true,
         skipEmptyLines: "greedy",
@@ -665,18 +848,24 @@ function Customers() {
           data.failed +
           " skipped",
       );
-    } else if (modal === "Add customer") {
+    } else if (modal === "Add customer" || mode === "edit") {
       f.phone = f.phone.replace(/[ +()-]/g, "");
       if (f.phone.length === 10) f.phone = "91" + f.phone;
       if (!/^\d{8,15}$/.test(f.phone))
         throw Error("Enter a valid phone number including the country code.");
-      await api.post("/customers", {
+      const payload = {
         ...f,
         serviceOptIn: !!f.serviceOptIn,
         marketingOptIn: !!f.marketingOptIn,
-      });
-      tell("Customer added.");
-      set("");
+      };
+      if (mode === "edit") {
+        await api.put("/customers/" + modal._id, payload);
+        tell(f.name + " updated.");
+      } else {
+        await api.post("/customers", payload);
+        tell("Customer added.");
+        set("");
+      }
     } else if (modal.schedule) {
       await api.put("/customers/" + modal._id, {
         nextServiceDate: f.nextServiceDate || null,
@@ -693,7 +882,11 @@ function Customers() {
   return (
     <>
       <div className="bar tools">
-        <Search value={q} set={set} hint="Name, phone or registration" />
+        <Search
+          value={q}
+          set={set}
+          hint="Name, phone, vehicle or registration"
+        />
         <div className="actions">
           <button className="secondary" onClick={() => show("Import CSV")}>
             Import CSV
@@ -714,12 +907,19 @@ function Customers() {
               "Last service",
               "Reminder date",
               "Opt-ins",
+              "Actions",
             ]}
           >
             {rows.map((c) => (
               <tr key={c._id}>
                 <td data-label="Customer">
-                  <Person name={c.name} detail={c.phone} />
+                  <button
+                    className="link customer-name"
+                    aria-label={"View " + c.name}
+                    onClick={() => inspect(c, "view")}
+                  >
+                    <Person name={c.name} detail={c.phone} />
+                  </button>
                 </td>
                 <td data-label="Vehicle">
                   {c.vehicleModel || "—"}
@@ -751,6 +951,24 @@ function Customers() {
                         .filter(Boolean)
                         .join(" · ") || "None"}
                 </td>
+                <td data-label="Actions">
+                  <div className="customer-actions">
+                    <button
+                      className="link"
+                      aria-label={"Edit " + c.name}
+                      onClick={() => inspect(c, "edit")}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="link remove"
+                      aria-label={"Delete " + c.name}
+                      onClick={() => inspect(c, "delete")}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </Table>
@@ -760,12 +978,40 @@ function Customers() {
       )}
       {modal && (
         <Dialog
+          key={mode || "default"}
+          preview={mode === "view"}
+          destructive={mode === "delete"}
+          wide={mode === "edit" || modal === "Add customer"}
           close={() => show(null)}
-          heading={modal.name || modal}
+          heading={
+            mode === "delete"
+              ? "Delete customer?"
+              : mode === "edit"
+                ? "Edit customer"
+                : modal.name || modal
+          }
           save={save}
-          action={modal === "Import CSV" ? "Import" : "Save"}
+          action={
+            mode === "delete"
+              ? "Delete customer"
+              : mode === "view"
+                ? "Edit customer"
+                : modal === "Import CSV"
+                  ? "Import"
+                  : "Save"
+          }
         >
-          {modal === "Import CSV" ? (
+          {mode === "view" ? (
+            <CustomerProfile customer={modal} />
+          ) : mode === "delete" ? (
+            <>
+              <Person name={modal.name} detail={modal.phone} />
+              <p>
+                This permanently removes the customer and stops future scheduled
+                reminders. Existing WhatsApp messages will remain in the inbox.
+              </p>
+            </>
+          ) : modal === "Import CSV" ? (
             <>
               <p>
                 Include name and phone columns. Matching phone numbers will
@@ -775,32 +1021,8 @@ function Customers() {
                 <input required type="file" accept=".csv" name="file" />
               </Field>
             </>
-          ) : modal === "Add customer" ? (
-            <>
-              <Field text="Customer name" name="name" />
-              <Field text="WhatsApp number" name="phone" type="tel" />
-              <Field text="Vehicle model" name="vehicleModel" />
-              <Field
-                text="Registration (optional)"
-                name="registrationNumber"
-                optional
-              />
-              <Field text="Purchase date" name="purchaseDate" type="date" />
-              <Field
-                text="Service reminder date (optional)"
-                name="nextServiceDate"
-                type="date"
-                optional
-              />
-              <ReminderLanguage/>
-              <small>Check only the permissions given by this customer.</small>
-              <label>
-                <input type="checkbox" name="serviceOptIn" /> Service reminders
-              </label>
-              <label>
-                <input type="checkbox" name="marketingOptIn" /> Marketing offers
-              </label>
-            </>
+          ) : modal === "Add customer" || mode === "edit" ? (
+            <CustomerForm customer={mode === "edit" ? modal : undefined} />
           ) : modal.schedule ? (
             <>
               <Field
@@ -814,7 +1036,7 @@ function Customers() {
                 Send once on this date. Leave blank to use the regular service
                 schedule. Past dates are skipped.
               </small>
-              <ReminderLanguage value={modal.reminderLanguage}/>
+              <ReminderLanguage value={modal.reminderLanguage} />
               {modal.optedOut ? (
                 <p>This customer opted out. No reminder will be sent.</p>
               ) : (
@@ -890,7 +1112,11 @@ function Library({ templates }) {
           <div className="tiles">
             {data.map((t) => (
               <section className="panel" key={t._id}>
-                <small>{title(t.category)} {t.reviewStatus && "· Meta "+title(t.reviewStatus.replaceAll("_"," "))}</small>
+                <small>
+                  {title(t.category)}{" "}
+                  {t.reviewStatus &&
+                    "· Meta " + title(t.reviewStatus.replaceAll("_", " "))}
+                </small>
                 <h2>{t.name}</h2>
                 <p>{t.body}</p>
               </section>
